@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team India — Cricket Strategy & Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #07070d;
+      color: #fff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #07070d; }
+    ::-webkit-scrollbar-thumb { background: #f97316; border-radius: 3px; }
+
+    #cursor-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249,115,22,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    #svg-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .particle-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .particle-grid line { stroke: rgba(255,255,255,0.02); stroke-width: 0.5; }
+    .particle-grid circle { fill: rgba(255,255,255,0.05); }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .logo .shield {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff;
+    }
+    .logo span { color: #f97316; }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a {
+      color: rgba(255,255,255,0.5);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .nav-cta {
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      color: #fff !important;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: 600 !important;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      padding: 80px 0 60px;
+      align-items: center;
+    }
+    .hero-left .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 100px;
+      background: rgba(249,115,22,0.12);
+      border: 1px solid rgba(249,115,22,0.2);
+      font-size: 12px;
+      color: #fb923c;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .hero-left h1 {
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 1.08;
+      margin-bottom: 20px;
+    }
+    .hero-left h1 .highlight {
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-left p {
+      font-size: 16px;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.8;
+      margin-bottom: 32px;
+      max-width: 480px;
+    }
+    .hero-actions { display: flex; gap: 14px; }
+    .btn-primary {
+      padding: 14px 28px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.3s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(249,115,22,0.3);
+    }
+    .btn-outline {
+      padding: 14px 28px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: transparent;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border 0.3s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-outline:hover { border-color: rgba(255,255,255,0.3); }
+
+    .hero-right {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .hero-stat {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    .hero-stat .num {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-stat .label { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+    .hero-stat.big { grid-column: span 2; display: flex; align-items: center; gap: 20px; text-align: left; }
+    .hero-stat.big .num { font-size: 48px; }
+    .hero-stat.big .label { font-size: 13px; }
+    .hero-stat.big p { color: rgba(255,255,255,0.4); font-size: 13px; }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+    .section-header h2 {
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .section-header h2 .hl { background: linear-gradient(135deg, #f97316, #ff8c38); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .section-header p { color: rgba(255,255,255,0.4); font-size: 15px; max-width: 540px; margin: 0 auto; line-height: 1.7; }
+
+    .pillars {
+      padding: 80px 0;
+    }
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .pillar-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 28px;
+      transition: border 0.3s, transform 0.3s, box-shadow 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+    .pillar-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, #f97316, #ff8c38);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .pillar-card:hover::before { opacity: 1; }
+    .pillar-card:hover {
+      border-color: rgba(249,115,22,0.2);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(249,115,22,0.06);
+    }
+    .pillar-card .icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: rgba(249,115,22,0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+    .pillar-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+    .pillar-card p { color: rgba(255,255,255,0.4); font-size: 13px; line-height: 1.7; }
+    .pillar-card .stat-line {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .pillar-card .stat-line .val { color: #fb923c; font-weight: 600; }
+    .pillar-card .stat-line .lbl { color: rgba(255,255,255,0.3); }
+
+    .squad {
+      padding: 80px 0;
+    }
+    .squad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    .player-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 24px 18px;
+      text-align: center;
+      transition: border 0.3s, transform 0.3s;
+      cursor: pointer;
+    }
+    .player-card:hover {
+      border-color: rgba(249,115,22,0.25);
+      transform: translateY(-3px);
+    }
+    .player-card .avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      background: linear-gradient(135deg, #f97316, #ff8c38);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 700; color: #fff;
+    }
+    .player-card h4 { font-size: 15px; font-weight: 600; }
+    .player-card .role {
+      font-size: 12px; color: rgba(255,255,255,0.35);
+      margin: 4px 0 10px;
+    }
+    .player-card .mini-stat {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+    }
+    .player-card .mini-stat span { color: rgba(255,255,255,0.4); }
+    .player-card .mini-stat .mval { color: #fb923c; font-weight: 600; }
+
+    /* ── Chatbot Cricket Ball ── */
+    @keyframes cricketBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-8px) rotate(-5deg); }
+      50% { transform: translateY(0) rotate(0deg); }
+      75% { transform: translateY(-4px) rotate(5deg); }
+    }
+    @keyframes cricketPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(196,30,30,0.4); }
+      50% { box-shadow: 0 0 0 16px rgba(196,30,30,0); }
+    }
+    @keyframes seamGlow {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.7; }
+    }
+
+    #JotformAgent-019eb759fbb17126b6844e6e70f90ee89c41 {
+      font-family: 'Inter', sans-serif !important;
+    }
+    #JotformAgent-019eb759fbb17126b6844e6e70f90ee89c41 button:has(svg) {
+      animation: cricketBounce 2s ease-in-out infinite, cricketPulse 2s ease-in-out infinite !important;
+    }
+    #JotformAgent-019eb759fbb17126b6844e6e70f90ee89c41 button:has(svg)::after {
+      content: '';
+      position: absolute;
+      width: 3px;
+      height: 60%;
+      background: rgba(255,255,255,0.5);
+      border-radius: 2px;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: seamGlow 2s ease-in-out infinite;
+      z-index: 2;
+    }
+    #JotformAgent-019eb759fbb17126b6844e6e70f90ee89c41 button:has(svg) svg {
+      z-index: 3;
+      position: relative;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 0;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.15);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 0; gap: 40px; }
+      .hero-left h1 { font-size: 36px; }
+      .pillar-grid { grid-template-columns: 1fr; }
+      .squad-grid { grid-template-columns: repeat(2, 1fr); }
+      nav { flex-direction: column; gap: 14px; }
+      .nav-links { flex-wrap: wrap; justify-content: center; }
+    }
+    @media (max-width: 500px) {
+      .squad-grid { grid-template-columns: 1fr; }
+      .hero-right { grid-template-columns: 1fr; }
+      .hero-stat.big { grid-column: span 1; flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor-glow"></div>
+
+  <svg class="particle-grid" id="particleGrid" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <svg id="svg-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sg1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f97316" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="sg2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ff8c38" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#ff8c38" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="fb1"><feGaussianBlur stdDeviation="50"/></filter>
+      <filter id="fb2"><feGaussianBlur stdDeviation="70"/></filter>
+    </defs>
+    <ellipse cx="200" cy="250" rx="350" ry="250" fill="url(#sg1)" filter="url(#fb1)">
+      <animateTransform attributeName="transform" type="translate" values="0,0;50,-30;0,0" dur="14s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="1200" cy="650" rx="300" ry="250" fill="url(#sg2)" filter="url(#fb2)">
+      <animateTransform attributeName="transform" type="translate" values="0,0;-40,40;0,0" dur="16s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="750" cy="450" rx="200" ry="150" fill="url(#sg1)" filter="url(#fb1)" opacity="0.4">
+      <animateTransform attributeName="transform" type="translate" values="0,0;30,20;0,0" dur="12s" repeatCount="indefinite"/>
+    </ellipse>
+  </svg>
+
+  <div class="content">
+    <nav>
+      <div class="logo">
+        <div class="shield">&#9733;</div>
+        Team<span>India</span>
+      </div>
+      <div class="nav-links">
+        <a href="#" class="active">Strategy</a>
+        <a href="players.html">World Players</a>
+        <a href="#">Stats</a>
+        <a href="#">Schedule</a>
+        <a href="#" class="nav-cta">Live Score</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-left">
+        <div class="badge">&#9679; ICC Rankings #1</div>
+        <h1>Mastering the<br><span class="highlight">Gentleman's Game</span></h1>
+        <p>Data-driven strategy meets raw talent. A deep dive into India's cricketing machine — from power-hitting analytics to precision bowling blueprints.</p>
+        <div class="hero-actions">
+          <button class="btn-primary">Explore Strategy</button>
+          <a href="players.html" class="btn-outline">World Players &#8594;</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hero-stat"><div class="num">#1</div><div class="label">ICC Test Ranking</div></div>
+        <div class="hero-stat"><div class="num">#1</div><div class="label">ICC ODI Ranking</div></div>
+        <div class="hero-stat big">
+          <div class="num">37</div>
+          <div><div class="label">ICC Titles</div><p>5 World Cups, 9 Champions Trophies, 23 Asia Cups</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pillars">
+      <div class="section-header">
+        <h2>The <span class="hl">Four Pillars</span> of Indian Cricket</h2>
+        <p>Decoding the strategic framework behind Team India's dominance across all formats.</p>
+      </div>
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <div class="icon">&#9733;</div>
+          <h3>Batting Firepower</h3>
+          <p>Aggressive top-order approach with a strike rate of 98.2 in ODIs (2023-26). Deep batting line-up extending to No. 8 provides insurance for high-risk strokeplay.</p>
+          <div class="stat-line"><span class="lbl">Avg SR (ODI)</span><span class="val">98.2</span></div>
+        </div>
+        <div class="pillar-card">
+          <div class="icon">&#9670;</div>
+          <h3>Bowling Versatility</h3>
+          <p>Five-dimensional attack — pace, swing, spin, bounce, and yorkers. India averages 4.8 wickets per innings in SENA countries since 2021, up from 3.2.</p>
+          <div class="stat-line"><span class="lbl">Wickets avg (SENA)</span><span class="val">4.8</span></div>
+        </div>
+        <div class="pillar-card">
+          <div class="icon">&#9671;</div>
+          <h3>Fielding Excellence</h3>
+          <p>Relentless ground fielding and a slip cordon rated among the world's best. 87% catch completion rate in ODIs — highest among top 8 nations.</p>
+          <div class="stat-line"><span class="lbl">Catch % (ODI)</span><span class="val">87%</span></div>
+        </div>
+        <div class="pillar-card">
+          <div class="icon">&#9733;</div>
+          <h3>Data & Analytics</h3>
+          <p>AI-powered match-up analysis, ball-by-ball data pipelines, and opposition trend modelling give India a strategic edge in every series.</p>
+          <div class="stat-line"><span class="lbl">Win % since 2023</span><span class="val">72%</span></div>
+        </div>
+        <div class="pillar-card">
+          <div class="icon">&#9670;</div>
+          <h3>Leadership Core</h3>
+          <p>Stable captaincy and a deep leadership group across formats. Players empowered to make instinctive decisions under pressure.</p>
+          <div class="stat-line"><span class="lbl">Captains since 2020</span><span class="val">3</span></div>
+        </div>
+        <div class="pillar-card">
+          <div class="icon">&#9671;</div>
+          <h3>Pace Revolution</h3>
+          <p>India now consistently bowls 140+ kph across all three formats. Fast-bowling bench strength of 12+ international-ready quicks.</p>
+          <div class="stat-line"><span class="lbl">Avg pace (Test)</span><span class="val">138.6 kph</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="squad">
+      <div class="section-header">
+        <h2>Current <span class="hl">Squad</span></h2>
+        <p>India's match-winning roster across formats — elite talent in every department.</p>
+      </div>
+      <div class="squad-grid">
+        <div class="player-card"><div class="avatar">RK</div><h4>Rohit Sharma</h4><div class="role">Opener / Captain</div><div class="mini-stat"><span>ODI SR <span class="mval">90.5</span></span><span>Test avg <span class="mval">45.7</span></span></div></div>
+        <div class="player-card"><div class="avatar">VG</div><h4>Virat Kohli</h4><div class="role">Top Order</div><div class="mini-stat"><span>ODI avg <span class="mval">58.2</span></span><span>100s <span class="mval">80</span></span></div></div>
+        <div class="player-card"><div class="avatar">SG</div><h4>Shubman Gill</h4><div class="role">Opener</div><div class="mini-stat"><span>ODI avg <span class="mval">57.3</span></span><span>SR <span class="mval">101.4</span></span></div></div>
+        <div class="player-card"><div class="avatar">SI</div><h4>Suryakumar Yadav</h4><div class="role">Middle Order / T20I Cap</div><div class="mini-stat"><span>T20I SR <span class="mval">168.5</span></span><span>ODI avg <span class="mval">42.1</span></span></div></div>
+        <div class="player-card"><div class="avatar">KL</div><h4>KL Rahul</h4><div class="role">WK / Batsman</div><div class="mini-stat"><span>ODI avg <span class="mval">49.1</span></span><span>SR <span class="mval">87.3</span></span></div></div>
+        <div class="player-card"><div class="avatar">HP</div><h4>Hardik Pandya</h4><div class="role">All-rounder</div><div class="mini-stat"><span>ODI SR <span class="mval">110.2</span></span><span>Wkts <span class="mval">84</span></span></div></div>
+        <div class="player-card"><div class="avatar">RA</div><h4>Ravindra Jadeja</h4><div class="role">All-rounder</div><div class="mini-stat"><span>Test avg <span class="mval">36.4</span></span><span>Wkts <span class="mval">530+</span></span></div></div>
+        <div class="player-card"><div class="avatar">JB</div><h4>Jasprit Bumrah</h4><div class="role">Fast Bowler</div><div class="mini-stat"><span>Test avg <span class="mval">20.5</span></span><span>ODI SR <span class="mval">4.6</span></span></div></div>
+        <div class="player-card"><div class="avatar">MS</div><h4>Mohammed Shami</h4><div class="role">Fast Bowler</div><div class="mini-stat"><span>Test wkts <span class="mval">229</span></span><span>ODI avg <span class="mval">25.4</span></span></div></div>
+        <div class="player-card"><div class="avatar">KA</div><h4>Kuldeep Yadav</h4><div class="role">Spin Bowler</div><div class="mini-stat"><span>ODI avg <span class="mval">25.8</span></span><span>SR <span class="mval">5.2</span></span></div></div>
+        <div class="player-card"><div class="avatar">RG</div><h4>R Ashwin</h4><div class="role">Spin Bowler</div><div class="mini-stat"><span>Test wkts <span class="mval">516</span></span><span>Avg <span class="mval">24.0</span></span></div></div>
+        <div class="player-card"><div class="avatar">SP</div><h4>Shardul Thakur</h4><div class="role">Pace All-rounder</div><div class="mini-stat"><span>ODI SR bat <span class="mval">109.3</span></span><span>Wkts <span class="mval">88</span></span></div></div>
+      </div>
+    </section>
+
+    <footer>
+      Team India Cricket Strategy &mdash; Powered by Data &amp; Analytics
+    </footer>
+  </div>
+
+  <script src="https://www.noupe.com/embed/019eb759fbb17126b6844e6e70f90ee89c41.js"></script>
+
+  <script>
+    (function initParticles() {
+      const svg = document.getElementById('particleGrid');
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cols = 18, rows = 10;
+      const sx = w / cols, sy = h / rows;
+      const points = [];
+
+      for (let r = 0; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+          const x = c * sx, y = r * sy;
+          points.push({ x, y, ox: x, oy: y, el: null });
+          if (c < cols) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+            l.setAttribute('x1',x); l.setAttribute('y1',y); l.setAttribute('x2',x+sx); l.setAttribute('y2',y);
+            svg.appendChild(l);
+          }
+          if (r < rows) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+            l.setAttribute('x1',x); l.setAttribute('y1',y); l.setAttribute('x2',x); l.setAttribute('y2',y+sy);
+            svg.appendChild(l);
+          }
+          const cEl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          cEl.setAttribute('cx',x); cEl.setAttribute('cy',y); cEl.setAttribute('r','1.5');
+          points[points.length-1].el = cEl;
+          svg.appendChild(cEl);
+        }
+      }
+
+      let mx = w/2, my = h/2;
+      window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+      function anim() {
+        for (const p of points) {
+          const dx = mx - p.ox, dy = my - p.oy;
+          const d = Math.sqrt(dx*dx + dy*dy);
+          const inf = Math.max(0, 1 - d/350);
+          p.el.setAttribute('cx', p.ox + dx*inf*0.1);
+          p.el.setAttribute('cy', p.oy + dy*inf*0.1);
+        }
+        requestAnimationFrame(anim);
+      }
+      anim();
+    })();
+
+    (function initCursor() {
+      const g = document.getElementById('cursor-glow');
+      let mx = window.innerWidth/2, my = window.innerHeight/2;
+      window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+      function anim() { g.style.left = mx+'px'; g.style.top = my+'px'; requestAnimationFrame(anim); }
+      anim();
+    })();
+
+    (function styleChatbot() {
+      const rootId = 'JotformAgent-019eb759fbb17126b6844e6e70f90ee89c41';
+      const obs = new MutationObserver(() => {
+        const root = document.getElementById(rootId);
+        if (!root) return;
+        const btn = root.querySelector('button');
+        if (btn) {
+          btn.style.cssText += `
+            background: radial-gradient(circle at 35% 35%, #e63939, #a31515) !important;
+            border-radius: 50% !important;
+            box-shadow: 0 4px 20px rgba(196,30,30,0.4), inset 0 -3px 6px rgba(0,0,0,0.3), inset 0 3px 6px rgba(255,255,255,0.15) !important;
+            width: 64px !important;
+            height: 64px !important;
+            min-width: 64px !important;
+            min-height: 64px !important;
+          `;
+          obs.disconnect();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    })();
+
+    (function initCounters() {
+      const nums = document.querySelectorAll('.stat-number');
+      const obs = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            const el = e.target;
+            const target = parseFloat(el.dataset.target);
+            let cur = 0;
+            const step = target / 60;
+            const int = setInterval(() => {
+              cur += step;
+              if (cur >= target) { cur = target; clearInterval(int); }
+              el.textContent = Math.floor(cur) + (target >= 1000 ? '+' : '');
+            }, 20);
+            obs.unobserve(el);
+          }
+        }
+      }, { threshold: 0.5 });
+      nums.forEach(n => obs.observe(n));
+    })();
+  </script>
+</body>
+</html>

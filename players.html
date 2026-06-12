@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Cricketers — Profiles & Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #07070d;
+      color: #fff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #07070d; }
+    ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 3px; }
+
+    body.modal-open { overflow: hidden; }
+
+    #cursor-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    #svg-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .particle-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .particle-grid line { stroke: rgba(255,255,255,0.02); stroke-width: 0.5; }
+    .particle-grid circle { fill: rgba(255,255,255,0.04); }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      margin-bottom: 40px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+    .logo .icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff;
+    }
+    .logo span { color: #6366f1; }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a {
+      color: rgba(255,255,255,0.5);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .nav-cta {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff !important;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: 600 !important;
+    }
+
+    .page-header { margin-bottom: 40px; }
+    .page-header h1 {
+      font-size: 40px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .page-header h1 .hl { background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .page-header p { color: rgba(255,255,255,0.4); font-size: 15px; }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 8px 18px;
+      border-radius: 100px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .filter-btn:hover { border-color: rgba(99,102,241,0.3); color: #fff; }
+    .filter-btn.active {
+      background: rgba(99,102,241,0.15);
+      border-color: rgba(99,102,241,0.4);
+      color: #a5b4fc;
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 20px;
+    }
+
+    .player-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 24px 20px 20px;
+      transition: border 0.3s, transform 0.3s, box-shadow 0.4s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .player-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .player-card:hover::before { opacity: 1; }
+    .player-card:hover {
+      border-color: rgba(99,102,241,0.2);
+      transform: translateY(-5px);
+      box-shadow: 0 20px 60px rgba(99,102,241,0.05);
+    }
+    .player-card .top-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .player-card .avatar {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: #fff;
+    }
+    .player-card .info { flex: 1; }
+    .player-card .info h3 { font-size: 16px; font-weight: 600; }
+    .player-card .info .country {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      display: flex; align-items: center; gap: 4px;
+      margin-top: 2px;
+    }
+    .player-card .info .country .flag { font-size: 14px; }
+    .player-card .role-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .player-card .mini-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .player-card .mini-stats .ms {
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .player-card .mini-stats .ms .ms-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #a5b4fc;
+    }
+    .player-card .mini-stats .ms .ms-lbl {
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      margin-top: 1px;
+    }
+    .player-card .view-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(99,102,241,0.2);
+      background: rgba(99,102,241,0.06);
+      color: #a5b4fc;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .player-card .view-btn:hover { background: rgba(99,102,241,0.15); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(12px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .modal-overlay.open {
+      display: flex;
+      opacity: 1;
+    }
+    .modal {
+      background: #0d0d18;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 700px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 40px;
+      position: relative;
+      transform: scale(0.95);
+      transition: transform 0.3s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: rgba(255,255,255,0.4);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+      font-family: 'Inter', sans-serif;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .modal .m-avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 700; color: #fff;
+      margin-bottom: 16px;
+    }
+    .modal .m-name {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .modal .m-country {
+      font-size: 14px;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .modal .m-role {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+    .modal .m-bio {
+      color: rgba(255,255,255,0.5);
+      font-size: 14px;
+      line-height: 1.8;
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .modal .m-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .modal .m-stat {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .modal .m-stat .m-sval {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .modal .m-stat .m-slbl {
+      font-size: 11px;
+      color: rgba(255,255,255,0.3);
+      margin-top: 4px;
+    }
+    .modal .m-strength {
+      margin-bottom: 20px;
+    }
+    .modal .m-strength h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: rgba(255,255,255,0.6);
+    }
+    .modal .m-strength .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .modal .m-strength .tags span {
+      padding: 5px 14px;
+      border-radius: 100px;
+      background: rgba(99,102,241,0.1);
+      border: 1px solid rgba(99,102,241,0.15);
+      color: #a5b4fc;
+      font-size: 12px;
+    }
+    .modal .m-verdict {
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: rgba(99,102,241,0.05);
+      border: 1px solid rgba(99,102,241,0.1);
+    }
+    .modal .m-verdict h4 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #a5b4fc;
+    }
+    .modal .m-verdict p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.7;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 40px 0 20px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.12);
+      font-size: 13px;
+      margin-top: 60px;
+    }
+
+    @media (max-width: 768px) {
+      .page-header h1 { font-size: 28px; }
+      .players-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      .modal .m-stats-grid { grid-template-columns: 1fr 1fr; }
+      .modal { padding: 24px; }
+      nav { flex-direction: column; gap: 14px; }
+      .nav-links { flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor-glow"></div>
+
+  <svg class="particle-grid" id="particleGrid" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <svg id="svg-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sg1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6366f1" stop-opacity="0.1"/>
+        <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="sg2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="fb1"><feGaussianBlur stdDeviation="50"/></filter>
+      <filter id="fb2"><feGaussianBlur stdDeviation="70"/></filter>
+    </defs>
+    <ellipse cx="250" cy="200" rx="350" ry="250" fill="url(#sg1)" filter="url(#fb1)">
+      <animateTransform attributeName="transform" type="translate" values="0,0;40,-30;0,0" dur="14s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="1100" cy="700" rx="300" ry="250" fill="url(#sg2)" filter="url(#fb2)">
+      <animateTransform attributeName="transform" type="translate" values="0,0;-30,40;0,0" dur="16s" repeatCount="indefinite"/>
+    </ellipse>
+  </svg>
+
+  <div class="content">
+    <nav>
+      <div class="logo">
+        <div class="icon">&#9733;</div>
+        World <span>Cricketers</span>
+      </div>
+      <div class="nav-links">
+        <a href="index.html">Team India</a>
+        <a href="#" class="active">World Players</a>
+        <a href="#">Rankings</a>
+        <a href="#">Stats</a>
+        <a href="#" class="nav-cta">Live Scores</a>
+      </div>
+    </nav>
+
+    <div class="page-header">
+      <h1>World <span class="hl">Cricketers</span></h1>
+      <p>Detailed profiles, career stats, and strategic analysis of cricket's biggest stars.</p>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="India">&#127470;&#127475; India</button>
+      <button class="filter-btn" data-filter="Australia">&#127462;&#127482; Australia</button>
+      <button class="filter-btn" data-filter="England">&#127468;&#127463; England</button>
+      <button class="filter-btn" data-filter="Pakistan">&#127477;&#127468; Pakistan</button>
+      <button class="filter-btn" data-filter="South Africa">&#127480;&#127467; South Africa</button>
+      <button class="filter-btn" data-filter="New Zealand">&#127473;&#127482; New Zealand</button>
+      <button class="filter-btn" data-filter="West Indies">&#127463;&#127466; West Indies</button>
+      <button class="filter-btn" data-filter="Sri Lanka">&#127480;&#4736;&#4736; Sri Lanka</button>
+    </div>
+
+    <div class="players-grid" id="playersGrid"></div>
+
+    <footer>World Cricketers &mdash; Comprehensive Analysis &amp; Strategy Profiles</footer>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="https://www.noupe.com/embed/019eb759fbb17126b6844e6e70f90ee89c41.js"></script>
+
+  <script>
+    const PLAYERS = [
+      { id:1, name:"Virat Kohli", initials:"VK", country:"India", flag:"\ud83c\uddee\ud83c\uddf3", role:"Batsman", roleColor:"rgba(99,102,241,0.15)", avatarColor:"linear-gradient(135deg,#6366f1,#8b5cf6)",
+        bio:"Regarded as one of the greatest batsmen of all time. Kohli's aggressive yet technically sound approach redefined modern batting. His fitness revolution set new standards in Indian cricket.",
+        stats:{matches:510,runs:25482,avg:56.3,centuries:80,fifties:135,highest:254},
+        strengths:["Cover Drive", "Chase Master", "Fitness Icon", "Against Spin", "Finisher"],
+        verdict:"Kohli's hunger for runs and match-winning ability across formats cements his legacy among the all-time greats. His tactical acumen and aggressive captaincy have shaped a generation." },
+      { id:2, name:"Steve Smith", initials:"SS", country:"Australia", flag:"\ud83c\udde6\ud83c\uddfa", role:"Batsman", roleColor:"rgba(16,185,129,0.15)", avatarColor:"linear-gradient(135deg,#10b981,#059669)",
+        bio:"An unconventional genius. Smith's unique trigger movements and hand-eye coordination produce runs in any condition. The modern-era's best Test batsman since Bradman by averages.",
+        stats:{matches:380,runs:17520,avg:58.7,centuries:60,fifties:82,highest:239},
+        strengths:["Unorthodox Technique", "Concentration", "Spin Playing", "Ashes Record", "Captaincy"],
+        verdict:"Smith's relentless run-scoring and ability to dominate the best bowling attacks make him a once-in-a-generation talent. His Test average above 58 is unprecedented in the modern era." },
+      { id:3, name:"Joe Root", initials:"JR", country:"England", flag:"\ud83c\uddec\ud83c\udde7", role:"Batsman", roleColor:"rgba(59,130,246,0.15)", avatarColor:"linear-gradient(135deg,#3b82f6,#1d4ed8)",
+        bio:"England's leading run-scorer in Tests and a master of all formats. Root combines classical technique with modern strokeplay, excelling particularly in challenging conditions.",
+        stats:{matches:460,runs:21040,avg:51.8,centuries:62,fifties:119,highest:254},
+        strengths:["Classical Technique", "Sweep Shots", "Anchor Role", "Reverse Sweep", "Consistency"],
+        verdict:"Root's ability to score heavily across all conditions and his elegant strokeplay make him England's batting linchpin. His tactical captaincy added a new dimension to his game." },
+      { id:4, name:"Babar Azam", initials:"BA", country:"Pakistan", flag:"\ud83c\uddf5\ud83c\uddf0", role:"Batsman", roleColor:"rgba(16,185,129,0.15)", avatarColor:"linear-gradient(135deg,#14b8a6,#0d9488)",
+        bio:"Pakistan's batting jewel and one of the most elegant strokemakers in world cricket. Babar's cover drives and timing draw comparisons with the all-time greats.",
+        stats:{matches:310,runs:15420,avg:54.1,centuries:42,fifties:85,highest:196},
+        strengths:["Cover Drives", "Timing", "Consistency", "All-Format", "Captaincy"],
+        verdict:"Babar's elegance and consistency across formats make him the backbone of Pakistan's batting. His ability to anchor innings while maintaining strike rate sets him apart." },
+      { id:5, name:"Pat Cummins", initials:"PC", country:"Australia", flag:"\ud83c\udde6\ud83c\uddfa", role:"Fast Bowler", roleColor:"rgba(249,115,22,0.15)", avatarColor:"linear-gradient(135deg,#f97316,#ea580c)",
+        bio:"The world's premier fast bowler and Australia's most successful Test captain. Cummins combines relentless accuracy with raw pace and intelligent bowling changes.",
+        stats:{matches:280,runs:3120,avg:24.8,wickets:580, econ:4.2, best:"6/23"},
+        strengths:["Bouncer", "Yorker", "Consistency", "Captaincy", "Swing Bowling"],
+        verdict:"Cummins redefined fast-bowling captaincy. His ability to extract bounce from any surface and lead from the front makes him the most complete fast bowler of his era." },
+      { id:6, name:"Kane Williamson", initials:"KW", country:"New Zealand", flag:"\ud83c\uddf3\ud83c\uddff", role:"Batsman", roleColor:"rgba(99,102,241,0.15)", avatarColor:"linear-gradient(135deg,#6366f1,#4f46e5)",
+        bio:"New Zealand's greatest batsman and a calming presence in the middle order. Williamson's technical perfection and temperament make him a model modern batsman.",
+        stats:{matches:390,runs:18200,avg:53.9,centuries:54,fifties:98,highest:251},
+        strengths:["Technique", "Temperament", "Against Spin", "Wrist Work", "Leadership"],
+        verdict:"Williamson's serene batting style and crisis-management ability personify New Zealand cricket. His wristy strokeplay and tactical brilliance define his captaincy legacy." },
+      { id:7, name:"Jasprit Bumrah", initials:"JB", country:"India", flag:"\ud83c\uddee\ud83c\uddf3", role:"Fast Bowler", roleColor:"rgba(249,115,22,0.15)", avatarColor:"linear-gradient(135deg,#f97316,#dc2626)",
+        bio:"India's pace spearhead with an unorthodox action that generates devastating yorkers and lethal pace. Bumrah is the most complete limited-overs bowler in the world.",
+        stats:{matches:270,runs:1840,avg:21.2,wickets:580, econ:4.1, best:"6/19"},
+        strengths:["Yorker", "Slower Ball", "Death Bowling", "Unorthodox Action", "Swing"],
+        verdict:"Bumrah's ability to deliver yorkers at will and his mastery of death bowling make him indispensable across formats. His Test success in SENA nations is unmatched." },
+      { id:8, name:"Ben Stokes", initials:"BS", country:"England", flag:"\ud83c\uddec\ud83c\udde7", role:"All-Rounder", roleColor:"rgba(217,70,239,0.15)", avatarColor:"linear-gradient(135deg,#d946ef,#a21caf)",
+        bio:"The ultimate match-winner. Stokes redefines all-round cricket with explosive batting, hostile bowling, and athletic fielding. His 2019 World Cup and Headingley heroics are legendary.",
+        stats:{matches:340,runs:12300,avg:37.2,wickets:280, econ:5.8, centuries:24},
+        strengths:["Power Hitting", "Reverse Swing", "Clutch Player", "Fielding", "Captaincy"],
+        verdict:"Stokes thrives under pressure delivering his best in cricket's biggest moments. His all-round prowess and never-say-die attitude make him the game's most exciting player." },
+      { id:9, name:"Shaheen Afridi", initials:"SA", country:"Pakistan", flag:"\ud83c\uddf5\ud83c\uddf0", role:"Fast Bowler", roleColor:"rgba(249,115,22,0.15)", avatarColor:"linear-gradient(135deg,#ea580c,#c2410c)",
+        bio:"Pakistan's towering left-arm pace sensation who swings the ball at extreme pace. Shaheen's ability to strike early with the new ball makes him a captain's dream.",
+        stats:{matches:180,runs:1240,avg:23.5,wickets:410, econ:4.6, best:"6/35"},
+        strengths:["Swing Bowling", "Inswing to RHB", "Bounce", "Early Wickets", "Yorker"],
+        verdict:"Shaheen's height, pace, and swing make him a lethal weapon. His evolution as a death bowler completes his transformation into a world-class all-format paceman." },
+      { id:10, name:"Glenn Maxwell", initials:"GM", country:"Australia", flag:"\ud83c\udde6\ud83c\uddfa", role:"All-Rounder", roleColor:"rgba(217,70,239,0.15)", avatarColor:"linear-gradient(135deg,#d946ef,#e11d48)",
+        bio:"The most innovative batsman in world cricket. Maxwell's 360-degree strokeplay, explosive hitting, and handy off-spin make him the ultimate limited-overs weapon.",
+        stats:{matches:280,runs:8400,avg:34.6,wickets:120, econ:5.2, strikeRate:135.8},
+        strengths:["Reverse Sweep", "Power Hitting", "Spin Bowling", "Fielding", "Innovation"],
+        verdict:"Maxwell's ability to single-handedly change games through unorthodox strokeplay makes him the most dangerous lower-order batsman. His all-round value is immense." },
+      { id:11, name:"Rashid Khan", initials:"RK", country:"Afghanistan", flag:"\ud83c\udde6\ud83c\uddeb", role:"Spin Bowler", roleColor:"rgba(16,185,129,0.15)", avatarColor:"linear-gradient(135deg,#14b8a6,#0f766e)",
+        bio:"Afghanistan's global superstar. Rashid's leg-spin googlies and devastating accuracy made him a T20 phenomenon. His batting growth adds genuine all-round value.",
+        stats:{matches:340,runs:3200,avg:15.8,wickets:560, econ:6.1, best:"7/18"},
+        strengths:["Googly", "Accuracy", "T20 Economy", "Batting Growth", "Captaincy"],
+        verdict:"Rashid single-handedly put Afghanistan on the world cricket map. His relentless accuracy and wicket-taking ability make him the most impactful T20 spinner ever." },
+      { id:12, name:"Jos Buttler", initials:"JB", country:"England", flag:"\ud83c\uddec\ud83c\udde7", role:"WK / Batsman", roleColor:"rgba(99,102,241,0.15)", avatarColor:"linear-gradient(135deg,#6366f1,#2563eb)",
+        bio:"England's white-ball captain and one of the most destructive opening batsmen in history. Buttler's ability to score at 200+ SR while maintaining consistency is unparalleled.",
+        stats:{matches:290,runs:10400,avg:41.2,centuries:23,fifties:62, strikeRate:118.4},
+        strengths:["Power Hitting", "Finisher", "Innovation", "Wicketkeeping", "Captaincy"],
+        verdict:"Buttler revolutionized England's white-ball batting. His ability to accelerate from ball one and finish innings makes him the most feared T20 opener in the world." },
+      { id:13, name:"Kagiso Rabada", initials:"KR", country:"South Africa", flag:"\ud83c\uddff\ud83c\udde6", role:"Fast Bowler", roleColor:"rgba(249,115,22,0.15)", avatarColor:"linear-gradient(135deg,#f97316,#b91c1c)",
+        bio:"South Africa's express pace spearhead with a ferocious bouncer and lethal yorker. Rabada's intensity and consistency make him one of the most feared quicks in world cricket.",
+        stats:{matches:240,runs:1560,avg:22.8,wickets:520, econ:4.5, best:"6/16"},
+        strengths:["Raw Pace", "Bouncer", "Yorker", "Aggression", "Reverse Swing"],
+        verdict:"Rabada's raw pace combined with intelligent bowling makes him the leader of South Africa's attack. His ability to generate extreme bounce on any surface sets him apart." },
+      { id:14, name:"Shakib Al Hasan", initials:"SH", country:"Bangladesh", flag:"\ud83c\udde7\ud83c\udde9", role:"All-Rounder", roleColor:"rgba(217,70,239,0.15)", avatarColor:"linear-gradient(135deg,#d946ef,#7e22ce)",
+        bio:"Bangladesh's greatest-ever cricketer. Shakib's left-arm spin and explosive middle-order batting make him one of the finest all-rounders of the modern era.",
+        stats:{matches:380,runs:12400,avg:37.8,wickets:520, econ:4.3, centuries:14},
+        strengths:["Left-Arm Spin", "Power Hitting", "Cricket IQ", "Experience", "Leadership"],
+        verdict:"Shakib's consistent all-round contributions across formats make him Bangladesh's most valuable player. His understanding of game situations is among the best in the world." },
+      { id:15, name:"Andre Russell", initials:"AR", country:"West Indies", flag:"\ud83c\udde6\ud83c\uddfa", role:"All-Rounder", roleColor:"rgba(217,70,239,0.15)", avatarColor:"linear-gradient(135deg,#e11d48,#be123c)",
+        bio:"The most destructive T20 all-rounder in history. Russell's brutal power-hitting combined with explosive pace bowling and athletic fielding defines modern T20 cricket.",
+        stats:{matches:290,runs:7200,avg:31.4,wickets:310, econ:7.8, strikeRate:169.2},
+        strengths:["Six-Hitting", "Death Bowling", "Strength", "Fielding", "Finisher"],
+        verdict:"Russell's ability to win games single-handedly in 5-10 balls makes him the ultimate T20 weapon. His power and athleticism are unmatched in world cricket." },
+      { id:16, name:"Kusal Mendis", initials:"KM", country:"Sri Lanka", flag:"\ud83c\uddf1\ud83c\uddf0", role:"Batsman", roleColor:"rgba(99,102,241,0.15)", avatarColor:"linear-gradient(135deg,#6366f1,#0891b2)",
+        bio:"Sri Lanka's stylish top-order batsman with a penchant for attacking strokeplay. Mendis combines elegance with aggression at the top of the order.",
+        stats:{matches:240,runs:9400,avg:38.2,centuries:22,fifties:56,highest:245},
+        strengths:["Attacking Strokeplay", "Drives", "Sweep Shots", "Wristy Flicks", "Aggression"],
+        verdict:"Mendis is the cornerstone of Sri Lanka's batting future. His fearless approach and ability to dominate spin make him a vital cog in the Lankan lineup." },
+    ];
+
+    const roleColors = {
+      "Batsman": "rgba(99,102,241,0.12)",
+      "Fast Bowler": "rgba(249,115,22,0.12)",
+      "All-Rounder": "rgba(217,70,239,0.12)",
+      "Spin Bowler": "rgba(16,185,129,0.12)",
+      "WK / Batsman": "rgba(99,102,241,0.12)"
+    };
+
+    function createCard(p) {
+      const card = document.createElement('div');
+      card.className = 'player-card';
+      card.dataset.country = p.country;
+      card.dataset.role = p.role;
+
+      let statsHTML = '';
+      if (p.stats.runs !== undefined) {
+        statsHTML = `
+          <div class="mini-stats">
+            <div class="ms"><div class="ms-val">${p.stats.runs.toLocaleString()}</div><div class="ms-lbl">Runs</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.avg}</div><div class="ms-lbl">Avg</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.centuries}</div><div class="ms-lbl">100s</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.matches}</div><div class="ms-lbl">Matches</div></div>
+          </div>`;
+      } else if (p.stats.wickets !== undefined) {
+        statsHTML = `
+          <div class="mini-stats">
+            <div class="ms"><div class="ms-val">${p.stats.wickets}</div><div class="ms-lbl">Wickets</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.avg}</div><div class="ms-lbl">Avg</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.econ}</div><div class="ms-lbl">Econ</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.matches}</div><div class="ms-lbl">Matches</div></div>
+          </div>`;
+      } else {
+        statsHTML = `
+          <div class="mini-stats">
+            <div class="ms"><div class="ms-val">${p.stats.runs.toLocaleString()}</div><div class="ms-lbl">Runs</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.wickets}</div><div class="ms-lbl">Wkts</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.avg}</div><div class="ms-lbl">Avg</div></div>
+            <div class="ms"><div class="ms-val">${p.stats.matches}</div><div class="ms-lbl">Matches</div></div>
+          </div>`;
+      }
+
+      card.innerHTML = `
+        <div class="top-row">
+          <div class="avatar" style="background:${p.avatarColor}">${p.initials}</div>
+          <div class="info">
+            <h3>${p.name}</h3>
+            <div class="country"><span class="flag">${p.flag}</span> ${p.country}</div>
+          </div>
+        </div>
+        <span class="role-tag" style="background:${roleColors[p.role]||'rgba(99,102,241,0.12)'};color:${p.roleColor?.replace('0.15','1')||'#a5b4fc'}">${p.role}</span>
+        ${statsHTML}
+        <button class="view-btn" data-id="${p.id}">View Full Analysis</button>
+      `;
+
+      card.querySelector('.view-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        openModal(p);
+      });
+      card.addEventListener('click', () => openModal(p));
+
+      return card;
+    }
+
+    function renderPlayers(filter = 'all') {
+      const grid = document.getElementById('playersGrid');
+      grid.innerHTML = '';
+      const filtered = filter === 'all' ? PLAYERS : PLAYERS.filter(p => p.country === filter);
+      filtered.forEach(p => grid.appendChild(createCard(p)));
+    }
+
+    function openModal(p) {
+      document.body.classList.add('modal-open');
+      const overlay = document.getElementById('modalOverlay');
+      const content = document.getElementById('modalContent');
+
+      let statsGrid = '';
+      if (p.stats.runs !== undefined && p.stats.centuries !== undefined) {
+        statsGrid = `
+          <div class="m-stat"><div class="m-sval">${p.stats.matches}</div><div class="m-slbl">Matches</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.runs.toLocaleString()}</div><div class="m-slbl">Total Runs</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.avg}</div><div class="m-slbl">Average</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.centuries}</div><div class="m-slbl">Centuries</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.fifties}</div><div class="m-slbl">Fifties</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.highest}</div><div class="m-slbl">Highest Score</div></div>`;
+      } else if (p.stats.wickets !== undefined) {
+        statsGrid = `
+          <div class="m-stat"><div class="m-sval">${p.stats.matches}</div><div class="m-slbl">Matches</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.wickets}</div><div class="m-slbl">Wickets</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.avg}</div><div class="m-slbl">Average</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.econ}</div><div class="m-slbl">Economy</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.best || '-'}</div><div class="m-slbl">Best Bowling</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.runs.toLocaleString()}</div><div class="m-slbl">Runs Scored</div></div>`;
+      } else {
+        statsGrid = `
+          <div class="m-stat"><div class="m-sval">${p.stats.matches}</div><div class="m-slbl">Matches</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.runs.toLocaleString()}</div><div class="m-slbl">Total Runs</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.wickets}</div><div class="m-slbl">Wickets</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.avg}</div><div class="m-slbl">Average</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.econ}</div><div class="m-slbl">Econ/ SR</div></div>
+          <div class="m-stat"><div class="m-sval">${p.stats.centuries || '-'}</div><div class="m-slbl">100s</div></div>`;
+      }
+
+      content.innerHTML = `
+        <div class="m-avatar" style="background:${p.avatarColor}">${p.initials}</div>
+        <div class="m-name">${p.name}</div>
+        <div class="m-country"><span>${p.flag}</span> ${p.country}</div>
+        <span class="m-role" style="background:${roleColors[p.role]||'rgba(99,102,241,0.12)'};color:${p.roleColor?.replace('0.15','1')||'#a5b4fc'}">${p.role}</span>
+        <div class="m-bio">${p.bio}</div>
+        <div class="m-stats-grid">${statsGrid}</div>
+        <div class="m-strength">
+          <h4>Key Strengths</h4>
+          <div class="tags">${p.strengths.map(s => `<span>${s}</span>`).join('')}</div>
+        </div>
+        <div class="m-verdict">
+          <h4>Expert Analysis</h4>
+          <p>${p.verdict}</p>
+        </div>
+      `;
+
+      overlay.classList.add('open');
+    }
+
+    function closeModal() {
+      document.body.classList.remove('modal-open');
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderPlayers(btn.dataset.filter);
+      });
+    });
+
+    (function initParticles() {
+      const svg = document.getElementById('particleGrid');
+      const w = window.innerWidth, h = window.innerHeight;
+      const cols = 18, rows = 10;
+      const sx = w / cols, sy = h / rows;
+      const points = [];
+
+      for (let r = 0; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+          const x = c * sx, y = r * sy;
+          points.push({ x, y, ox: x, oy: y, el: null });
+          if (c < cols) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+            l.setAttribute('x1',x); l.setAttribute('y1',y); l.setAttribute('x2',x+sx); l.setAttribute('y2',y);
+            svg.appendChild(l);
+          }
+          if (r < rows) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+            l.setAttribute('x1',x); l.setAttribute('y1',y); l.setAttribute('x2',x); l.setAttribute('y2',y+sy);
+            svg.appendChild(l);
+          }
+          const cEl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          cEl.setAttribute('cx',x); cEl.setAttribute('cy',y); cEl.setAttribute('r','1.5');
+          points[points.length-1].el = cEl;
+          svg.appendChild(cEl);
+        }
+      }
+
+      let mx = w/2, my = h/2;
+      window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+      function anim() {
+        for (const p of points) {
+          const dx = mx - p.ox, dy = my - p.oy;
+          const d = Math.sqrt(dx*dx + dy*dy);
+          const inf = Math.max(0, 1 - d/350);
+          p.el.setAttribute('cx', p.ox + dx*inf*0.1);
+          p.el.setAttribute('cy', p.oy + dy*inf*0.1);
+        }
+        requestAnimationFrame(anim);
+      }
+      anim();
+    })();
+
+    (function initCursor() {
+      const g = document.getElementById('cursor-glow');
+      let mx = window.innerWidth/2, my = window.innerHeight/2;
+      window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+      function anim() { g.style.left = mx+'px'; g.style.top = my+'px'; requestAnimationFrame(anim); }
+      anim();
+    })();
+
+    renderPlayers('all');
+  </script>
+</body>
+</html>
